@@ -473,6 +473,12 @@ void mieruConstruct(Proxy &node, const std::string &group, const std::string &re
     node.Multiplexing = multiplexing.empty() ? "MULTIPLEXING_LOW" : trim(multiplexing);
 }
 
+static tribool parseRealityHybridFlag(const std::string &value) {
+    if (value == "true" || value == "false")
+        return tribool(value == "true");
+    return tribool();
+}
+
 void vlessConstruct(Proxy &node, const std::string &group, const std::string &remarks, const std::string &add,
                     const std::string &port, const std::string &type, const std::string &id, const std::string &aid,
                     const std::string &net, const std::string &cipher, const std::string &flow, const std::string &mode,
@@ -494,6 +500,7 @@ void vlessConstruct(Proxy &node, const std::string &group, const std::string &re
     node.TLSSecure = tls == "tls" || tls == "xtls" || tls == "reality";
     node.PublicKey = pbk;
     node.ShortId = sid;
+    node.SupportX25519MLKEM768.clear();
     node.Fingerprint = fp;
     node.ServerName = sni;
     node.AlpnList = alpnList;
@@ -1771,6 +1778,11 @@ void explodeClash(Node yamlnode, std::vector<Proxy> &nodes) {
                                host, "", tls, pbk, sid, fp, sni, alpnList, packet_encoding, ech, clash_ech_config,
                                clash_ech_dns_server, clash_ech_query_server_name, udp, tribool(), tribool(),
                                tribool(), "", v2ray_http_upgrade);
+                if (!pbk.empty()) {
+                    const auto flag = singleproxy["reality-opts"]["support-x25519mlkem768"];
+                    if (flag.IsScalar())
+                        node.SupportX25519MLKEM768 = parseRealityHybridFlag(flag.Scalar());
+                }
                 break;
             case "hysteria"_hash:
                 group = HYSTERIA_DEFAULT_GROUP;
@@ -2147,6 +2159,8 @@ void explodeStdVless(std::string vless, Proxy &node) {
     vlessConstruct(node, XRAY_DEFAULT_GROUP, remarks, add, port, type, id, aid, net, cipher, flow, mode, path, host, "",
                    tls, pbk, sid, fp, sni, alpnList, packet_encoding, ech, clash_ech_config,
                    clash_ech_dns_server, clash_ech_query_server_name);
+    if (tls == "reality" && !pbk.empty())
+        node.SupportX25519MLKEM768 = parseRealityHybridFlag(urlDecode(getUrlArg(addition, "support-x25519mlkem768")));
     if (net == "xhttp") {
         xhttpExtraConstruct(getUrlArg(addition, "extra"), node.Xhttp);
     }

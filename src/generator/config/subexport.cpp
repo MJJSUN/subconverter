@@ -996,6 +996,8 @@ void proxyToClash(std::vector<Proxy> &nodes, YAML::Node &yamlnode, const ProxyGr
       if (!x.PublicKey.empty())
       {
         singleproxy["reality-opts"]["public-key"] = x.PublicKey;
+        if (!x.SupportX25519MLKEM768.is_undef())
+          singleproxy["reality-opts"]["support-x25519mlkem768"] = x.SupportX25519MLKEM768.get();
       }
       if (!x.ServerName.empty())
         singleproxy["servername"] = x.ServerName;
@@ -1178,34 +1180,29 @@ void proxyToClash(std::vector<Proxy> &nodes, YAML::Node &yamlnode, const ProxyGr
     yamlnode["Proxy Group"] = original_groups;
 }
 
-void formatterShortId(std::string &input)
+static std::string dumpClashYaml(const YAML::Node &node)
 {
-  std::string target = "short-id:";
-  size_t startPos = input.find(target);
-
-  while (startPos != std::string::npos)
+  // yaml-cpp emits numeric short IDs as plain scalars. Preserve leading zeros
+  // in both full configs and proxy lists, without consuming following fields.
+  std::string input = YAML::Dump(node);
+  const std::string key = "short-id: ";
+  size_t pos = 0;
+  while ((pos = input.find(key, pos)) != std::string::npos)
   {
-    // 查找对应实例的结束位置
-    size_t endPos = input.find("}", startPos);
-
-    if (endPos != std::string::npos)
-    {
-      // 提取原始id
-      std::string originalId = input.substr(startPos + target.length(), endPos - startPos - target.length());
-
-      // 去除原始id中的空格
-      originalId.erase(remove_if(originalId.begin(), originalId.end(), ::isspace), originalId.end());
-
-      // 添加引号
-      std::string modifiedId = " \"" + originalId + "\" ";
-
-      // 替换原始id为修改后的id
-      input.replace(startPos + target.length(), endPos - startPos - target.length(), modifiedId);
-    }
-
-    // 继续查找下一个实例
-    startPos = input.find(target, startPos + 1);
+    const auto before = input.find_last_not_of(" \t", pos - 1);
+    pos += key.size();
+    if (before != std::string::npos && std::string(",{\r\n").find(input[before]) == std::string::npos)
+      continue;
+    auto end = input.find_first_not_of("0123456789abcdefABCDEF", pos);
+    if (end == pos || (end != std::string::npos && std::string(",}\r\n").find(input[end]) == std::string::npos))
+      continue;
+    if (end == std::string::npos)
+      end = input.size();
+    input.insert(end, 1, '"');
+    input.insert(pos, 1, '"');
+    pos = end + 2;
   }
+  return input;
 }
 
 std::string proxyToClash(std::vector<Proxy> &nodes, const std::string &base_conf,
@@ -1227,17 +1224,8 @@ std::string proxyToClash(std::vector<Proxy> &nodes, const std::string &base_conf
 
   proxyToClash(nodes, yamlnode, extra_proxy_group, clashR, ext);
 
-  if (ext.nodelist)
-    return YAML::Dump(yamlnode);
-
-  /*
-  if(ext.enable_rule_generator)
-      rulesetToClash(yamlnode, ruleset_content_array, ext.overwrite_original_rules, ext.clash_new_field_name);
-
-  return YAML::Dump(yamlnode);
-  */
-  if (!ext.enable_rule_generator)
-    return YAML::Dump(yamlnode);
+  if (ext.nodelist || !ext.enable_rule_generator)
+    return dumpClashYaml(yamlnode);
 
   if (!ext.managed_config_prefix.empty() || ext.clash_script)
   {
@@ -1251,17 +1239,16 @@ std::string proxyToClash(std::vector<Proxy> &nodes, const std::string &base_conf
 
     renderClashScript(yamlnode, ruleset_content_array, ext.managed_config_prefix, ext.clash_script,
                       ext.overwrite_original_rules, ext.clash_classical_ruleset);
-    return YAML::Dump(yamlnode);
+    return dumpClashYaml(yamlnode);
   }
 
   std::string output_content = rulesetToClashStr(yamlnode, ruleset_content_array, ext.overwrite_original_rules,
                                                  ext.clash_new_field_name);
-  std::string yamlnode_str = YAML::Dump(yamlnode);
+  std::string yamlnode_str = dumpClashYaml(yamlnode);
   output_content.insert(0, yamlnode_str);
   // rulesetToClash(yamlnode, ruleset_content_array, ext.overwrite_original_rules, ext.clash_new_field_name);
   // std::string output_content = YAML::Dump(yamlnode);
   replaceAll(output_content, "!<str> ", "");
-  formatterShortId(output_content);
   return output_content;
 }
 
@@ -1762,6 +1749,8 @@ std::string proxyToSingle(std::vector<Proxy> &nodes, int types, extra_settings &
       if (!pbk.empty())
       {
         params += (params.empty() ? "?" : "&") + std::string("pbk=") + pbk;
+        if (!x.SupportX25519MLKEM768.is_undef())
+          params += "&support-x25519mlkem768=" + x.SupportX25519MLKEM768.get_str();
       }
       if (!sid.empty())
       {

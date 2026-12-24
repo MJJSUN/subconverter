@@ -195,6 +195,7 @@ struct Proxy {
     String XhttpMode;
     XhttpConfig Xhttp;
     String ShortId;
+    tribool SupportX25519MLKEM768;
     String Flow;
     bool FlowShow = false;
     tribool DisableSni;
