@@ -732,9 +732,8 @@ std::string subconverter(RESPONSE_CALLBACK_ARGS) {
             tpl_args.local_vars["clash.new_field_name"] = ext.clash_new_field_name ? "true" : "false";
             response.headers["profile-update-interval"] = std::to_string(interval / 3600);
             if (ext.nodelist) {
-                YAML::Node yamlnode;
-                proxyToClash(nodes, yamlnode, dummy_group, argTarget == "clashr", ext);
-                output_content = YAML::Dump(yamlnode);
+                output_content = proxyToClash(nodes, "{}", lRulesetContent, dummy_group,
+                                              argTarget == "clashr", ext);
             } else {
                 if (render_template(fetchFile(lClashBase, proxy, global.cacheConfig), tpl_args, base_content,
                                     global.templatePath) != 0) {
