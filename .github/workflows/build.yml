@@ -14,12 +14,12 @@ on:
       macos_image:
         description: macOS runner image
         type: choice
-        options: ['15', '26']
-        default: '15'
+        options: ['26', '15']
+        default: '26'
   pull_request:
 
 concurrency:
-  group: ${{ github.ref }}-${{ github.workflow }}-${{ inputs.target || 'all' }}-${{ inputs.macos_image || '15' }}
+  group: ${{ github.ref }}-${{ github.workflow }}-${{ inputs.target || 'all' }}-${{ inputs.macos_image || '26' }}
   cancel-in-progress: true
 
 env:
@@ -75,7 +75,7 @@ jobs:
       fail-fast: false
       matrix:
         arch: ${{ fromJSON(inputs.target == 'arm64' && '["arm64"]' || inputs.target == 'x86_64' && '["x86_64"]' || '["x86_64","arm64"]') }}
-    runs-on: macos-${{ inputs.macos_image || '15' }}${{ matrix.arch == 'x86_64' && '-intel' || '' }}
+    runs-on: macos-${{ inputs.macos_image || '26' }}${{ matrix.arch == 'x86_64' && '-intel' || '' }}
     env:
       ARTIFACT: ${{ matrix.arch == 'x86_64' && 'subconverter_darwin64' || 'subconverter_darwinarm' }}
     name: macOS ${{ matrix.arch }} Build
