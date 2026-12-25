@@ -1,19 +1,45 @@
 #!/bin/bash
 set -xe
 
-brew reinstall rapidjson zlib pcre2 pkgconfig
+host=$(uname -m)
+arch=${1:-$host}
+case "$arch" in
+  arm64|x86_64) ;;
+  *) echo "Unsupported macOS architecture: $arch" >&2; exit 1 ;;
+esac
+echo "macOS build: $host -> $arch"
+flags=(-DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="$arch")
+link_flags=()
 
-#git clone https://github.com/curl/curl --depth=1 --branch curl-7_88_1
-#cd curl
-#./buildconf > /dev/null
-#./configure --with-ssl=/usr/local/opt/openssl@1.1 --without-mbedtls --disable-ldap --disable-ldaps --disable-rtsp --without-libidn2 > /dev/null
-#cmake -DCMAKE_USE_SECTRANSP=ON -DHTTP_ONLY=ON -DBUILD_TESTING=OFF -DBUILD_SHARED_LIBS=OFF -DCMAKE_USE_LIBSSH2=OFF . > /dev/null
-#make -j8 > /dev/null
-#cd ..
+if [[ "$arch" == "$host" ]]; then
+  brew reinstall rapidjson zlib pcre2 pkgconfig
+  zlib="$(brew --prefix zlib)/lib/libz.a"
+  pcre="$(brew --prefix pcre2)/lib/libpcre2-8.a"
+else
+  # Homebrew bottles match the host. Use SDK stubs for zlib/curl and
+  # compile PCRE2 for the target outside the project archive search path.
+  brew reinstall rapidjson pkgconfig
+  export SDKROOT
+  SDKROOT=$(xcrun --sdk macosx --show-sdk-path)
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  git clone --depth 1 --branch pcre2-10.47 https://github.com/PCRE2Project/pcre2.git "$tmp/pcre2"
+  cmake -S "$tmp/pcre2" -B "$tmp/build" "${flags[@]}" -DCMAKE_INSTALL_PREFIX="$tmp/deps" \
+    -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_LIBS=ON \
+    -DPCRE2_BUILD_TESTS=OFF -DPCRE2_BUILD_PCRE2GREP=OFF -DPCRE2_SUPPORT_UNICODE=ON
+  cmake --build "$tmp/build" --parallel 6
+  cmake --install "$tmp/build"
+  zlib=-lz
+  pcre="$tmp/deps/lib/libpcre2-8.a"
+  link_flags=(-DPCRE2_LIBRARY="$pcre" -DPCRE2_INCLUDE_DIR="$tmp/deps/include"
+    -DCURL_NO_CURL_CMAKE=ON -DCURL_LIBRARY="$SDKROOT/usr/lib/libcurl.tbd"
+    -DCURL_INCLUDE_DIR="$SDKROOT/usr/include")
+fi
+lipo "$pcre" -verify_arch "$arch"
 
 git clone https://github.com/jbeder/yaml-cpp --depth=1
 cd yaml-cpp
-cmake -DCMAKE_BUILD_TYPE=Release -DYAML_CPP_BUILD_TESTS=OFF -DYAML_CPP_BUILD_TOOLS=OFF . > /dev/null
+cmake "${flags[@]}" -DYAML_CPP_BUILD_TESTS=OFF -DYAML_CPP_BUILD_TOOLS=OFF -DYAML_BUILD_SHARED_LIBS=OFF . > /dev/null
 make -j6 > /dev/null
 sudo make install > /dev/null
 cd ..
@@ -22,7 +48,7 @@ git clone --no-checkout https://github.com/ftk/quickjspp.git
 cd quickjspp
 git fetch origin 0c00c48895919fc02da3f191a2da06addeb07f09
 git checkout 0c00c48895919fc02da3f191a2da06addeb07f09
-cmake -DCMAKE_BUILD_TYPE=Release .
+cmake "${flags[@]}" .
 make quickjs -j6 > /dev/null
 sudo install -d /usr/local/lib/quickjs/
 sudo install -m644 quickjs/libquickjs.a /usr/local/lib/quickjs/
@@ -34,7 +60,7 @@ cd ..
 git clone https://github.com/PerMalmberg/libcron --depth=1
 cd libcron
 git submodule update --init
-cmake -DCMAKE_BUILD_TYPE=Release .
+cmake "${flags[@]}" .
 make libcron -j6
 sudo install -m644 libcron/out/Release/liblibcron.a /usr/local/lib/
 sudo install -d /usr/local/include/libcron/
@@ -45,15 +71,22 @@ cd ..
 
 git clone https://github.com/ToruNiina/toml11 --branch="v4.3.0" --depth=1
 cd toml11
-cmake -DCMAKE_CXX_STANDARD=11 .
+cmake "${flags[@]}" -DCMAKE_CXX_STANDARD=11 .
 sudo make install -j6 > /dev/null
 cd ..
 
-cmake -DCMAKE_BUILD_TYPE=Release .
+cmake "${flags[@]}" "${link_flags[@]}" .
 make -j6
 rm subconverter
-# shellcheck disable=SC2046
-c++ -Xlinker -unexported_symbol -Xlinker "*" -o base/subconverter -framework CoreFoundation -framework Security $(find CMakeFiles/subconverter.dir/src/ -name "*.o") "$(brew --prefix zlib)/lib/libz.a" "$(brew --prefix pcre2)/lib/libpcre2-8.a" $(find . -name "*.a") -lcurl -O3
+objects=()
+while IFS= read -r -d '' obj; do objects+=("$obj"); done < <(find CMakeFiles/subconverter.dir/src/ -name '*.o' -print0)
+archives=()
+while IFS= read -r -d '' lib; do
+  lipo "$lib" -verify_arch "$arch"
+  archives+=("$lib")
+done < <(find yaml-cpp quickjspp libcron -name '*.a' -print0)
+c++ -arch "$arch" -Xlinker -unexported_symbol -Xlinker "*" -o base/subconverter \
+  -framework CoreFoundation -framework Security "${objects[@]}" "${archives[@]}" "$zlib" "$pcre" -lcurl -O3
 
 python -m ensurepip
 sudo python -m pip install gitpython

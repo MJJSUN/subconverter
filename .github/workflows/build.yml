@@ -16,10 +16,14 @@ on:
         type: choice
         options: ['26', '15']
         default: '26'
+      native_arm64:
+        description: Use an Apple Silicon runner instead of cross-compiling on Intel
+        type: boolean
+        default: false
   pull_request:
 
 concurrency:
-  group: ${{ github.ref }}-${{ github.workflow }}-${{ inputs.target || 'all' }}-${{ inputs.macos_image || '26' }}
+  group: ${{ github.ref }}-${{ github.workflow }}-${{ inputs.target || 'all' }}-${{ inputs.macos_image || '26' }}-${{ inputs.native_arm64 || false }}
   cancel-in-progress: true
 
 env:
@@ -75,7 +79,7 @@ jobs:
       fail-fast: false
       matrix:
         arch: ${{ fromJSON(inputs.target == 'arm64' && '["arm64"]' || inputs.target == 'x86_64' && '["x86_64"]' || '["x86_64","arm64"]') }}
-    runs-on: macos-${{ inputs.macos_image || '26' }}${{ matrix.arch == 'x86_64' && '-intel' || '' }}
+    runs-on: macos-${{ inputs.macos_image || '26' }}${{ (matrix.arch == 'x86_64' || !inputs.native_arm64) && '-intel' || '' }}
     env:
       ARTIFACT: ${{ matrix.arch == 'x86_64' && 'subconverter_darwin64' || 'subconverter_darwinarm' }}
     name: macOS ${{ matrix.arch }} Build
@@ -90,9 +94,16 @@ jobs:
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         run: SHA=$(git rev-parse --short HEAD) && sed -i -e 's/\(v[0-9]\.[0-9]\.[0-9]\)/\1-'"$SHA"'/' src/version.h
       - name: Build
-        run: bash scripts/build.macos.release.sh
+        run: bash scripts/build.macos.release.sh "${{ matrix.arch }}"
       - name: Verify macOS binary architecture
-        run: lipo subconverter/subconverter -verify_arch "${{ matrix.arch }}"
+        run: |
+          binary=subconverter/subconverter
+          lipo "$binary" -verify_arch "${{ matrix.arch }}"
+          otool -L "$binary"
+          if otool -L "$binary" | grep -E '^[[:space:]]+(/usr/local/|/opt/homebrew/|@rpath/)'; then
+            echo "::error::Unexpected dependency on the build machine"
+            exit 1
+          fi
       - name: Upload
         uses: actions/upload-artifact@v7
         with:
