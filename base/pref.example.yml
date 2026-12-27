@@ -14,8 +14,6 @@ common:
   clash_rule_base: base/all_base.tpl
   surge_rule_base: base/all_base.tpl
   surfboard_rule_base: base/all_base.tpl
-  mellow_rule_base: base/all_base.tpl
-  quan_rule_base: base/all_base.tpl
   quanx_rule_base: base/all_base.tpl
   loon_rule_base: base/all_base.tpl
   sssub_rule_base: base/all_base.tpl
@@ -63,7 +61,6 @@ managed_config:
   managed_config_prefix: "http://127.0.0.1:25500"
   config_update_interval: 86400
   config_update_strict: false
-  quanx_device_id: ""
 
 surge_external_proxy:
   surge_ssr_path: "" # /usr/bin/ssr-local
@@ -116,12 +113,9 @@ template:
 aliases:
   - {uri: /v, target: /version}
   - {uri: /clash, target: "/sub?target=clash"}
-  - {uri: /clashr, target: "/sub?target=clashr"}
   - {uri: /surge, target: "/sub?target=surge"}
-  - {uri: /quan, target: "/sub?target=quan"}
-  - {uri: /quanx, target: "/sub?target=quanx"}
-  - {uri: /mellow, target: "/sub?target=mellow"}
   - {uri: /surfboard, target: "/sub?target=surfboard"}
+  - {uri: /quanx, target: "/sub?target=quanx"}
   - {uri: /loon, target: "/sub?target=loon"}
   - {uri: /singbox, target: "/sub?target=singbox"}
   - {uri: /ss, target: "/sub?target=ss"}
@@ -147,7 +141,7 @@ ua_filter:
   #
   # Common UA keywords:
   #   clash-verge, ClashForAndroid, ClashforWindows, ClashX, Shadowrocket,
-  #   Quantumult, Loon, Surge, Surfboard, Pharos, Kitsunebi, etc.
+  #   Mihomo, sing-box, Loon, Surge, Surfboard, Pharos, Kitsunebi, etc.
   
   # Example: Exclude xhttp transport protocol for Clash Verge
   # clash-verge: {exclude: "!!TRANSPORT=xhttp"}
@@ -159,7 +153,7 @@ ua_filter:
   # ClashForAndroid: {exclude: "!!TRANSPORT=(xhttp|quic)"}
   
   # Example: Only include specific regions by remark
-  # Quantumult: {include: "香港|台湾|日本|美国"}
+  # Mihomo: {include: "香港|台湾|日本|美国"}
   
   # Example: Exclude nodes by remark keywords
   # Shadowrocket: {exclude: "实验|测试|过期"}

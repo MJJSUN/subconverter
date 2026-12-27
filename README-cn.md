@@ -117,14 +117,16 @@
 
 ## 支持类型
 
+完整配置使用 `base/base/all_base.tpl`。sing-box 模板面向 1.14 及以上版本，Clash 模板默认使用 Mihomo 的字段名。Loon 和 Surge 模板不再附带证书、重写或脚本。
+
+已停用 `clashr`、`quan`、`mellow` 输出和 `/sub2clashr` 快捷入口。旧订阅仍可作为输入。升级自建实例时，请同步挂载的模板并清理旧别名。直接请求已停用的目标会返回 HTTP 400。
+
 | 类型                     | 作为源类型 | 作为目标类型 | 参数             |
 | ---------------------- | :---: | :----: | -------------- |
-| Clash                  |   ✓   |    ✓   | clash          |
-| ClashR                 |   ✓   |    ✓   | clashr         |
-| Quantumult (完整配置)      |   ✓   |    ✓   | quan           |
-| Quantumult X (完整配置)    |   ✓   |    ✓   | quanx          |
+| Clash / Mihomo         |   ✓   |    ✓   | clash          |
+| sing-box 1.14+         |   ✓   |    ✓   | singbox        |
+| Quantumult X           |   ✓   |    ✓   | quanx          |
 | Loon                   |   ✓   |    ✓   | loon           |
-| Mellow                 |   ✓   |    ✓   | mellow         |
 | SS (SIP002)            |   ✓   |    ✓   | ss             |
 | SS (软件订阅/SIP008)       |   ✓   |    ✓   | sssub          |
 | SSD                    |   ✓   |    ✓   | ssd            |
@@ -314,7 +316,6 @@ http://127.0.0.1:25500/sub?target=%TARGET%&url=%URL%&emoji=%EMOJI%····
 | include       |  可选 | 详见下文中 `include_remarks`   | 指仅保留匹配到的节点，支持正则匹配，需要经过 [URLEncode](https://www.urlencoder.org/) 处理，会覆盖配置文件里的设置                                                                                                                              |
 | exclude       |  可选 | 详见下文中 `exclude_remarks`   | 指排除匹配到的节点，支持正则匹配，需要经过 [URLEncode](https://www.urlencoder.org/) 处理，会覆盖配置文件里的设置                                                                                                                               |
 | config        |  可选 | https%3A%2F%2Fwww.xxx.com | 指 外部配置 的地址 (包含分组和规则部分)，需要经过 [URLEncode](https://www.urlencoder.org/) 处理，详见 [外部配置](#外部配置) ，当此参数不存在时使用 主程序目录中的配置文件                                                                                            |
-| dev_id        |  可选 | 92DSAFA                   | 用于设置 QuantumultX 的远程设备 ID, 以在某些版本上开启远程脚本                                                                                                                                                                    |
 | filename      |  可选 | MySS                      | 指定所生成订阅的文件名，可以在 Clash For Windows 等支持文件名的软件中显示出来                                                                                                                                                            |
 | interval      |  可选 | 43200                     | 用于设置托管配置更新间隔，确定配置将更新多长时间，单位为秒                                                                                                                                                                               |
 | rename        |  可选 | 详见下文中 `rename`            | 用于自定义重命名，需要经过 [URLEncode](https://www.urlencoder.org/) 处理，会覆盖配置文件里的设置                                                                                                                                       |
@@ -327,14 +328,14 @@ http://127.0.0.1:25500/sub?target=%TARGET%&url=%URL%&emoji=%EMOJI%····
 | append_type   |  可选 | true / false              | 用于在节点名称前插入节点类型，如 `[SS]`,`[SSR]`等                                                                                                                                                                               |
 | tfo           |  可选 | true / false              | 用于开启该订阅链接的 TCP Fast Open，默认为 false                                                                                                                                                                          |
 | udp           |  可选 | true / false              | 用于开启该订阅链接的 UDP，默认为 false                                                                                                                                                                                    |
-| list          |  可选 | true / false              | 用于输出 Surge Node List 或者 Clash Proxy Provider 或者 Quantumult (X) 的节点订阅 或者 解码后的 SIP002                                                                                                                         |
+| list          |  可选 | true / false              | 用于输出 Surge Node List 或者 Clash Proxy Provider 或者 解码后的 SIP002                                                                                                                         |
 | sort          |  可选 | true / false              | 用于对输出的节点或策略组按节点名进行再次排序，默认为 false                                                                                                                                                                            |
 | sort_script   |  可选 | 详见下文 `sort_script`        | 用于自定义排序的js代码，需要经过 [URLEncode](https://www.urlencoder.org/) 处理，会覆盖配置文件里的设置。出于安全考虑，链接需包含正确的 `token` 参数，才会应用该设置                                                                                                |
 | script        |  可选 | true / false              | 用于生成Clash Script，默认为 false                                                                                                                                                                                  |
 | insert        |  可选 | true / false              | 用于设置是否将配置文件中的 `insert_url` 插入，默认为 true                                                                                                                                                                      |
 | scv           |  可选 | true / false              | 用于关闭 TLS 节点的证书检查，默认为 false                                                                                                                                                                                  |
 | fdn           |  可选 | true / false              | 用于过滤目标类型不支持的节点，默认为 true                                                                                                                                                                                     |
-| expand        |  可选 | true / false              | 用于在 API 端处理或转换 Surge, QuantumultX, Clash 的规则列表，即是否将规则全文置入订阅中，默认为 true，设置为 false 则不会将规则全文写进订阅                                                                                                                |
+| expand        |  可选 | true / false              | 用于在 API 端处理或转换 Surge, Clash 的规则列表，即是否将规则全文置入订阅中，默认为 true，设置为 false 则不会将规则全文写进订阅                                                                                                                |
 | append_info   |  可选 | true / false              | 用于输出包含流量或到期信息的节点, 默认为 true，设置为 false 则取消输出                                                                                                                                                                  |
 | prepend       |  可选 | true / false              | 用于设置插入 `insert_url` 时是否插入到所有节点前面，默认为 true                                                                                                                                                                   |
 | classic       |  可选 | true / false              | 用于设置是否生成 Clash classical rule-provider                                                                                                                                                                      |
@@ -572,13 +573,13 @@ exclude=(流量|官网)
 
     > 生成的 Surfboard 配置文件模板，用法同上
 
-16. **mellow_rule_base**
+16. **singbox_rule_base**
 
-    > 生成的 Mellow 配置文件模板，用法同上
+    > 生成的 sing-box 配置文件模板，用法同上
 
-17. **loon_rule_base**
+17. **loon_rule_base** / **quanx_rule_base**
 
-    > 生成的 Loon 配置文件模板，用法同上
+    > 生成的 Loon 和 Quantumult X 配置文件模板，用法同上
 
 18. **sssub_rule_base**
 
@@ -726,7 +727,7 @@ exclude=(流量|官网)
 
 8.  **append_sub_userinfo**
 
-    > 在 header 里的加入流量信息 (Quanx, Surge 等读取后可以显示流量信息通知)，设置为 true 时打开，默认为 true
+    > 在 header 里的加入流量信息 (Surge 等读取后可以显示流量信息通知)，设置为 true 时打开，默认为 true
 
 9.  **clash_use_new_field_name**
 
@@ -820,16 +821,6 @@ exclude=(流量|官网)
 
     > 如果 config_update_strict 为 true，则 Surge 将在上述间隔后要求强制更新。
 
-5.  **quanx_device_id**
-
-    > 用于重写 Quantumult X 远程 JS 中的设备 ID，该 ID 在 Quantumult X 设置中自行查找
-
-    -   例如:
-
-        ```ini
-        quanx_device_id = XXXXXXX
-        ```
-
 </details>
 <details>
 <summary><b>[surge_external_proxy] 部分</b></summary>
@@ -921,7 +912,7 @@ exclude=(流量|官网)
 <details>
 <summary><b>[proxy_group] 部分</b></summary>
 
-> 为 Clash 、Mellow 、Surge 以及 Surfboard 等程序创建策略组, 可用正则来筛选节点
+> 为 Clash 、sing-box 、Surge 以及 Surfboard 等程序创建策略组, 可用正则来筛选节点
 >
 > \[] 前缀后的文字将被当作引用策略组
 
@@ -1201,9 +1192,6 @@ overwrite_original_rules=false
 clash_rule_base=base/forcerule.yml
 ;surge_rule_base=base/surge.conf
 ;surfboard_rule_base=base/surfboard.conf
-;mellow_rule_base=base/mellow.conf
-;quan_rule_base=base/quan.conf
-;quanx_rule_base=base/quanx.conf
 
 ;用于自定义重命名的选项 会覆盖 主程序目录中的配置文件 里的内容
 ;rename=Test-(.*?)-(.*?)-(.*?)\((.*?)\)@\1\4x测试线路_自\2到\3
@@ -1261,10 +1249,10 @@ clash_rule_base=base/forcerule.yml
 3.  或判断
 
     ```inja
-    {% if request.target == "clash" or request.target == "clashr" %}
+    {% if request.target == "clash" %}
     ···
     {% endif %}
-    # 如果 URL 中的 target 为 clash 或者 clashr 时，判断成立
+    # 如果 URL 中的 target 为 clash 时，判断成立
     ```
 
 4.  如果...否则...

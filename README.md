@@ -24,11 +24,13 @@ original git: https://github.com/asdlokj1qpi23/subconverter
   
 ## Supported Types
 
+Full profiles use `base/base/all_base.tpl`. The sing-box profile requires 1.14 or later. The Loon and Surge templates ship without scripts, rewrites or certificates.
+
+The `clashr`, `quan` and `mellow` output targets now return HTTP 400. The `/sub2clashr` shortcut has been removed. Existing input parsers remain available. Update any mounted templates and remove retired aliases when upgrading.
+
 | Type                              | As Source | As Target    | Target Name    |
 |-----------------------------------|:---------:| :----------: |----------------|
-| Clash                             |     ✓     |      ✓       | clash          |
-| ClashR                            |     ✓     |      ✓       | clashr         |
-| Quantumult                        |     ✓     |      ✓       | quan           |
+| Clash / Mihomo                    |     ✓     |      ✓       | clash          |
 | Quantumult X                      |     ✓     |      ✓       | quanx          |
 | Loon                              |     ✓     |      ✓       | loon           |
 | SS (SIP002)                       |     ✓     |      ✓       | ss             |
@@ -42,7 +44,7 @@ original git: https://github.com/asdlokj1qpi23/subconverter
 | Surge 5                           |     ✓     |      ✓       | surge&ver=5    |
 | V2Ray                             |     ✓     |      ✓       | v2ray          |
 | Telegram-liked HTTP/Socks 5 links |     ✓     |      ×       | Only as source |
-| Singbox                           |     ✓      |      ✓       | singbox        |
+| sing-box 1.14+                    |     ✓      |      ✓       | singbox        |
 
 Notice:
 

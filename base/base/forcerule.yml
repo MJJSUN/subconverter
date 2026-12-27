@@ -11,7 +11,7 @@ socks-port: 7891
 allow-lan: true
 
 # 规则模式：Rule（规则） / Global（全局代理）/ Direct（全局直连）
-mode: Rule
+mode: rule
 
 # 设置日志输出级别 (默认级别：silent，即不输出任何内容，以避免因日志内容过大而导致程序内存溢出）。
 # 5 个级别：silent / info / warning / error / debug。级别越高日志输出量越大，越倾向于调试，若需要请自行开启。
@@ -30,7 +30,7 @@ external-controller: 127.0.0.1:9090
 # DNS 设置
 dns:
   enable: false
-  listen: 0.0.0.0:53
+  listen: 127.0.0.1:1053
   ipv6: false
   enhanced-mode: fake-ip
   nameserver:
@@ -41,7 +41,7 @@ dns:
 
 
 # 代理节点
-Proxy:
+proxies:
 # Shadowsocks
 - name: "1"
   type: ss
@@ -99,7 +99,7 @@ Proxy:
 
 
 # 代理组策略
-Proxy Group:
+proxy-groups:
 # 代理节点选择
 - { name: "Proxy", type: select, proxies: ["1", "2", "3","4"] }
 # 油管
@@ -128,7 +128,7 @@ Proxy Group:
 - { name: "Telegram", type: select, proxies: ["Proxy"] }
 
 #规则
-Rule:
+rules:
 
 - DOMAIN-KEYWORD,netease,UnblockNeteaseMusic
 # USER-AGENT,NeteaseMusic*,UnblockNeteaseMusic

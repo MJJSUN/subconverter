@@ -569,17 +569,29 @@ void rulesetToSingBox(rapidjson::Document &base_rule, std::vector<RulesetContent
 
   rapidjson::Value rules(rapidjson::kArrayType);
   rapidjson::Value rule_sets(rapidjson::kArrayType);
-  if (!overwrite_original_rules)
+  if (base_rule.HasMember("route") && base_rule["route"].IsObject())
   {
-    if (base_rule.HasMember("route"))
+    auto &route = base_rule["route"];
+    if (route.HasMember("rules") && route["rules"].IsArray())
     {
-      if (base_rule["route"].HasMember("rules") && base_rule["route"]["rules"].IsArray())
-        rules.Swap(base_rule["route"]["rules"]);
-      if (base_rule["route"].HasMember("rule_set") && base_rule["route"]["rule_set"].IsArray())
-        rule_sets.Swap(base_rule["route"]["rule_set"]);
-      // 移除空 rule_set
-      if (base_rule["route"]["rule_set"].Empty())
-        base_rule["route"].RemoveMember("rule_set");
+      if (!overwrite_original_rules)
+        rules.Swap(route["rules"]);
+      else
+      {
+        // Since sing-box 1.13 these inbound operations live in route.rules.
+        // Replacing routing policy must not disable sniffing or DNS handling.
+        for (auto &rule : route["rules"].GetArray())
+        {
+          if (rule.IsObject() && rule.HasMember("action") &&
+              (rule["action"] == "sniff" || rule["action"] == "hijack-dns"))
+            rules.PushBack(rule, allocator);
+        }
+      }
+    }
+    if (route.HasMember("rule_set") && route["rule_set"].IsArray())
+    {
+      rule_sets.Swap(route["rule_set"]);
+      route.RemoveMember("rule_set");
     }
   }
 

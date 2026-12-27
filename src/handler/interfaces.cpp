@@ -58,8 +58,12 @@ struct UAProfile {
 };
 
 const std::vector<UAProfile> UAMatchList = {
+    {"mihomo", "", "", "clash", true},
+    {"Mihomo", "", "", "clash", true},
+    {"sing-box", "", "", "singbox"},
+    {"SFA/", "", "", "singbox"},
+    {"SFI/", "", "", "singbox"},
     {"ClashForAndroid", "\\/([0-9.]+)", "2.0", "clash", true},
-    {"ClashForAndroid", "\\/([0-9.]+)R", "", "clashr", false},
     {"ClashForAndroid", "", "", "clash", false},
     {"ClashforWindows", "\\/([0-9.]+)", "0.11", "clash", true},
     {"ClashforWindows", "", "", "clash", false},
@@ -72,7 +76,8 @@ const std::vector<UAProfile> UAMatchList = {
     {"Pharos", "", "", "mixed"},
     {"Potatso", "", "", "mixed"},
     {"Quantumult%20X", "", "", "quanx"},
-    {"Quantumult", "", "", "quan"},
+    {"Quantumult X", "", "", "quanx"},
+    {"QuantumultX", "", "", "quanx"},
     {"Qv2ray", "", "", "v2ray"},
     {"Shadowrocket", "", "", "mixed"},
     {"Surfboard", "", "", "surfboard"},
@@ -295,7 +300,7 @@ std::string subconverter(RESPONSE_CALLBACK_ARGS) {
 
     std::string argTarget = getUrlArg(argument, "target"), argSurgeVer = getUrlArg(argument, "ver");
     tribool argClashNewField = getUrlArg(argument, "new_name");
-    int intSurgeVer = !argSurgeVer.empty() ? to_int(argSurgeVer, 3) : 3;
+    int intSurgeVer = !argSurgeVer.empty() ? to_int(argSurgeVer, 4) : 4;
     if (argTarget == "auto")
         matchUserAgent(request.headers["User-Agent"], argTarget, argClashNewField, intSurgeVer);
 
@@ -312,13 +317,10 @@ std::string subconverter(RESPONSE_CALLBACK_ARGS) {
             lSimpleSubscription = true;
             break;
         case "clash"_hash:
-        case "clashr"_hash:
         case "surge"_hash:
-        case "quan"_hash:
         case "quanx"_hash:
         case "loon"_hash:
         case "surfboard"_hash:
-        case "mellow"_hash:
         case "singbox"_hash:
             break;
         default:
@@ -336,7 +338,7 @@ std::string subconverter(RESPONSE_CALLBACK_ARGS) {
     std::string argCustomGroups = urlSafeBase64Decode(
         getUrlArg(argument, "groups")), argCustomRulesets = urlSafeBase64Decode(
         getUrlArg(argument, "ruleset")), argExternalConfig = getUrlArg(argument, "config");
-    std::string argDeviceID = getUrlArg(argument, "dev_id"), argFilename = getUrlArg(argument,
+    std::string argFilename = getUrlArg(argument,
         "filename"), argUpdateInterval = getUrlArg(
         argument, "interval"), argUpdateStrict = getUrlArg(argument, "strict");
     std::string argRenames = getUrlArg(argument, "rename"), argFilterScript = getUrlArg(argument, "filter_script");
@@ -406,10 +408,9 @@ std::string subconverter(RESPONSE_CALLBACK_ARGS) {
     }
 
     /// for external configuration
-    std::string lClashBase = global.clashBase, lSurgeBase = global.surgeBase, lMellowBase = global.mellowBase,
+    std::string lClashBase = global.clashBase, lSurgeBase = global.surgeBase,
             lSurfboardBase = global.surfboardBase;
-    std::string lQuanBase = global.quanBase, lQuanXBase = global.quanXBase, lLoonBase = global.loonBase, lSSSubBase =
-            global.SSSubBase;
+    std::string lQuanXBase = global.quanXBase, lLoonBase = global.loonBase, lSSSubBase = global.SSSubBase;
     std::string lSingBoxBase = global.singBoxBase;
 
     /// validate urls
@@ -456,7 +457,7 @@ std::string subconverter(RESPONSE_CALLBACK_ARGS) {
     /// check other flags
     ext.authorized = authorized;
     ext.append_proxy_type = argAppendType.get(global.appendType);
-    if ((argTarget == "clash" || argTarget == "clashr") && argGenClashScript.is_undef())
+    if (argTarget == "clash" && argGenClashScript.is_undef())
         argExpandRulesets.define(true);
 
     ext.clash_proxies_style = global.clashProxiesStyle;
@@ -483,7 +484,6 @@ std::string subconverter(RESPONSE_CALLBACK_ARGS) {
 
     ext.nodelist = argGenNodeList;
     ext.surge_ssr_path = global.surgeSSRPath;
-    ext.quanx_dev_id = !argDeviceID.empty() ? argDeviceID : global.quanXDevID;
     ext.enable_rule_generator = global.enableRuleGen;
     ext.overwrite_original_rules = global.overwriteOriginalRules;
     if (!argExpandRulesets)
@@ -504,8 +504,6 @@ std::string subconverter(RESPONSE_CALLBACK_ARGS) {
                     checkExternalBase(extconf.clash_rule_base, lClashBase);
                     checkExternalBase(extconf.surge_rule_base, lSurgeBase);
                     checkExternalBase(extconf.surfboard_rule_base, lSurfboardBase);
-                    checkExternalBase(extconf.mellow_rule_base, lMellowBase);
-                    checkExternalBase(extconf.quan_rule_base, lQuanBase);
                     checkExternalBase(extconf.quanx_rule_base, lQuanXBase);
                     checkExternalBase(extconf.loon_rule_base, lLoonBase);
                     checkExternalBase(extconf.singbox_rule_base, lSingBoxBase);
@@ -727,13 +725,12 @@ std::string subconverter(RESPONSE_CALLBACK_ARGS) {
     proxy = parseProxy(global.proxyConfig);
     switch (hash_(argTarget)) {
         case "clash"_hash:
-        case "clashr"_hash:
-            writeLog(0, argTarget == "clashr" ? "Generate target: ClashR" : "Generate target: Clash", LOG_LEVEL_INFO);
+            writeLog(0, "Generate target: Clash", LOG_LEVEL_INFO);
             tpl_args.local_vars["clash.new_field_name"] = ext.clash_new_field_name ? "true" : "false";
             response.headers["profile-update-interval"] = std::to_string(interval / 3600);
             if (ext.nodelist) {
                 output_content = proxyToClash(nodes, "{}", lRulesetContent, dummy_group,
-                                              argTarget == "clashr", ext);
+                                              false, ext);
             } else {
                 if (render_template(fetchFile(lClashBase, proxy, global.cacheConfig), tpl_args, base_content,
                                     global.templatePath) != 0) {
@@ -741,7 +738,7 @@ std::string subconverter(RESPONSE_CALLBACK_ARGS) {
                     return base_content;
                 }
                 output_content = proxyToClash(nodes, base_content, lRulesetContent, lCustomProxyGroups,
-                                              argTarget == "clashr", ext);
+                                              false, ext);
             }
 
             if (argUpload)
@@ -792,19 +789,6 @@ std::string subconverter(RESPONSE_CALLBACK_ARGS) {
                                                                           ? " interval=" + std::to_string(interval)
                                                                           : "")
                                  + " strict=" + std::string(strict ? "true" : "false") + "\n\n" + output_content;
-            break;
-        case "mellow"_hash:
-            writeLog(0, "Generate target: Mellow", LOG_LEVEL_INFO);
-
-            if (render_template(fetchFile(lMellowBase, proxy, global.cacheConfig), tpl_args, base_content,
-                                global.templatePath) != 0) {
-                *status_code = 400;
-                return base_content;
-            }
-            output_content = proxyToMellow(nodes, base_content, lRulesetContent, lCustomProxyGroups, ext);
-
-            if (argUpload)
-                uploadGist("mellow", argUploadPath, output_content, true);
             break;
         case "sssub"_hash:
             writeLog(0, "Generate target: SS Subscription", LOG_LEVEL_INFO);
@@ -859,21 +843,6 @@ std::string subconverter(RESPONSE_CALLBACK_ARGS) {
             output_content = proxyToSingle(nodes, 127, ext);
             if (argUpload)
                 uploadGist("sub", argUploadPath, output_content, false);
-            break;
-        case "quan"_hash:
-            writeLog(0, "Generate target: Quantumult", LOG_LEVEL_INFO);
-            if (!ext.nodelist) {
-                if (render_template(fetchFile(lQuanBase, proxy, global.cacheConfig), tpl_args, base_content,
-                                    global.templatePath) != 0) {
-                    *status_code = 400;
-                    return base_content;
-                }
-            }
-
-            output_content = proxyToQuan(nodes, base_content, lRulesetContent, lCustomProxyGroups, ext);
-
-            if (argUpload)
-                uploadGist("quan", argUploadPath, output_content, false);
             break;
         case "quanx"_hash:
             writeLog(0, "Generate target: Quantumult X", LOG_LEVEL_INFO);
@@ -937,24 +906,6 @@ std::string subconverter(RESPONSE_CALLBACK_ARGS) {
                                  "attachment; filename=\"" + argFilename + "\"; filename*=utf-8''" + urlEncode(
                                      argFilename));
     return output_content;
-}
-
-std::string simpleToClashR(RESPONSE_CALLBACK_ARGS) {
-    auto argument = joinArguments(request.argument);
-    int *status_code = &response.status_code;
-
-    std::string url = argument.size() <= 8 ? "" : argument.substr(8);
-    if (url.empty() || argument.substr(0, 8) != "sublink=") {
-        *status_code = 400;
-        return "Invalid request!";
-    }
-    if (url == "sublink") {
-        *status_code = 400;
-        return "Please insert your subscription link instead of clicking the default link.";
-    }
-    request.argument.emplace("target", "clashr");
-    request.argument.emplace("url", urlEncode(url));
-    return subconverter(request, response);
 }
 
 std::string surgeConfToClash(RESPONSE_CALLBACK_ARGS) {

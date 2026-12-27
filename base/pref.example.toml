@@ -51,12 +51,6 @@ surge_rule_base = "base/all_base.tpl"
 # Surfboard config base used by the generator, supports local files/URL
 surfboard_rule_base = "base/all_base.tpl"
 
-# Mellow config base used by the generator, supports local files/URL
-mellow_rule_base = "base/all_base.tpl"
-
-# Quantumult config base used by the generator, supports local files/URL
-quan_rule_base = "base/all_base.tpl"
-
 # Quantumult X config base used by the generator, supports local files/URL
 quanx_rule_base = "base/all_base.tpl"
 
@@ -164,9 +158,6 @@ config_update_interval = 86400
 # If config_update_strict is set to true, Surge will require a force update after the interval.
 config_update_strict = false
 
-# Device ID to be written to rewrite scripts for some version of Quantumult X 
-quanx_device_id = ""
-
 [surge_external_proxy]
 #surge_ssr_path = "/usr/bin/ssr-local"
 resolve_hostname = true
@@ -269,28 +260,16 @@ uri = "/clash"
 target = "/sub?target=clash"
 
 [[aliases]]
-uri = "/clashr"
-target = "/sub?target=clashr"
-
-[[aliases]]
 uri = "/surge"
 target = "/sub?target=surge"
 
 [[aliases]]
-uri = "/quan"
-target = "/sub?target=quan"
+uri = "/surfboard"
+target = "/sub?target=surfboard"
 
 [[aliases]]
 uri = "/quanx"
 target = "/sub?target=quanx"
-
-[[aliases]]
-uri = "/mellow"
-target = "/sub?target=mellow"
-
-[[aliases]]
-uri = "/surfboard"
-target = "/sub?target=surfboard"
 
 [[aliases]]
 uri = "/loon"
@@ -345,7 +324,7 @@ target = "/render?path=templates/test.tpl"
 #
 # Common UA keywords:
 #   clash-verge, ClashForAndroid, ClashforWindows, ClashX, Shadowrocket,
-#   Quantumult, Loon, Surge, Surfboard, Pharos, Kitsunebi, etc.
+#   Mihomo, sing-box, Loon, Surge, Surfboard, Pharos, Kitsunebi, etc.
 
 # Example: Exclude xhttp transport protocol for Clash Verge
 #[ua_filter."clash-verge"]
@@ -360,7 +339,7 @@ target = "/render?path=templates/test.tpl"
 #exclude = "!!TRANSPORT=(xhttp|quic)"
 
 # Example: Only include specific regions by remark
-#[ua_filter.Quantumult]
+#[ua_filter.Mihomo]
 #include = "香港|台湾|日本|美国"
 
 # Example: Exclude nodes by remark keywords
