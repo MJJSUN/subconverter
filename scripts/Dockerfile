@@ -2,6 +2,7 @@ FROM alpine:3.16 AS builder
 LABEL maintainer="tindy.it@gmail.com"
 ARG THREADS="4"
 ARG SHA=""
+ARG SOURCE_REV=HEAD
 
 # build minimized
 WORKDIR /
@@ -37,9 +38,11 @@ RUN set -xe && \
     cmake -DCMAKE_CXX_STANDARD=11 . && \
     make install -j $THREADS && \
     cd .. && \
-    git clone https://github.com/MJJSUN/subconverter --depth=1 && \
+    git init -q subconverter && \
     cd subconverter && \
-    [ -n "$SHA" ] && sed -i 's/\(v[0-9]\.[0-9]\.[0-9]\)/\1-'"$SHA"'/' src/version.h;\
+    git fetch --depth=1 https://github.com/MJJSUN/subconverter "$SOURCE_REV" && \
+    git checkout -q --detach FETCH_HEAD && \
+    if [ -n "$SHA" ]; then sed -i 's/\(v[0-9]\.[0-9]\.[0-9]\)/\1-'"$SHA"'/' src/version.h; fi && \
     python3 -m ensurepip && \
     python3 -m pip install gitpython && \
     python3 scripts/update_rules.py -c scripts/rules_config.conf && \
