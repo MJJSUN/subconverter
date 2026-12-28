@@ -9,21 +9,17 @@ on:
       target:
         description: Platforms to build
         type: choice
-        options: [all, macos, arm64, x86_64]
+        options: [all, macos, arm64, x86_64, windows]
         default: all
       macos_image:
         description: macOS runner image
         type: choice
         options: ['26', '15']
         default: '26'
-      native_arm64:
-        description: Use an Apple Silicon runner instead of cross-compiling on Intel
-        type: boolean
-        default: false
   pull_request:
 
 concurrency:
-  group: ${{ github.ref }}-${{ github.workflow }}-${{ inputs.target || 'all' }}-${{ inputs.macos_image || '26' }}-${{ inputs.native_arm64 || false }}
+  group: ${{ github.ref }}-${{ github.workflow }}-${{ inputs.target || 'all' }}-${{ inputs.macos_image || '26' }}
   cancel-in-progress: true
 
 env:
@@ -75,11 +71,12 @@ jobs:
           draft: true
 
   macos_build:
+    if: inputs.target != 'windows'
     strategy:
       fail-fast: false
       matrix:
         arch: ${{ fromJSON(inputs.target == 'arm64' && '["arm64"]' || inputs.target == 'x86_64' && '["x86_64"]' || '["x86_64","arm64"]') }}
-    runs-on: macos-${{ inputs.macos_image || '26' }}${{ (matrix.arch == 'x86_64' || !inputs.native_arm64) && '-intel' || '' }}
+    runs-on: macos-${{ inputs.macos_image || '26' }}
     env:
       ARTIFACT: ${{ matrix.arch == 'x86_64' && 'subconverter_darwin64' || 'subconverter_darwinarm' }}
     name: macOS ${{ matrix.arch }} Build
@@ -93,16 +90,26 @@ jobs:
       - name: Add commit id into version
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         run: SHA=$(git rev-parse --short HEAD) && sed -i -e 's/\(v[0-9]\.[0-9]\.[0-9]\)/\1-'"$SHA"'/' src/version.h
+      - name: Verify Apple Silicon runner
+        run: test "$(uname -m)" = arm64
       - name: Build
         run: bash scripts/build.macos.release.sh "${{ matrix.arch }}"
       - name: Verify macOS binary architecture
         run: |
           binary=subconverter/subconverter
           lipo "$binary" -verify_arch "${{ matrix.arch }}"
+          test "$(lipo -archs "$binary")" = "${{ matrix.arch }}"
           otool -L "$binary"
           if otool -L "$binary" | grep -E '^[[:space:]]+(/usr/local/|/opt/homebrew/|@rpath/)'; then
             echo "::error::Unexpected dependency on the build machine"
             exit 1
+          fi
+      - name: Smoke test macOS package
+        run: |
+          if [[ "${{ matrix.arch }}" == x86_64 ]] && ! arch -x86_64 /usr/bin/true 2>/dev/null; then
+            echo "::notice::Rosetta unavailable. Intel package verified statically only."
+          else
+            python scripts/test_release.py
           fi
       - name: Upload
         uses: actions/upload-artifact@v7
@@ -120,20 +127,11 @@ jobs:
           draft: true
 
   windows_build:
-    if: github.event_name != 'workflow_dispatch' || inputs.target == 'all'
-    strategy:
-      matrix:
-        include:
-          # - arch: x86
-          #   artifact: subconverter_win32
-          #   env: i686
-          #   msystem: MINGW32
-          - arch: amd64
-            artifact: subconverter_win64
-            env: x86_64
-            msystem: MINGW64
+    if: github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'windows'
+    env:
+      ARTIFACT: subconverter_win64
     runs-on: windows-latest
-    name: Windows ${{ matrix.arch }} Build
+    name: Windows amd64 Build (UCRT64)
     defaults:
       run:
         shell: msys2 {0}
@@ -152,25 +150,44 @@ jobs:
         uses: msys2/setup-msys2@v2
         with:
           update: true
-          install: base-devel git mingw-w64-${{ matrix.env }}-gcc mingw-w64-${{ matrix.env }}-cmake mingw-w64-${{ matrix.env }}-pcre2 patch
-          msystem: ${{ matrix.msystem }}
+          msystem: UCRT64
+          install: >-
+            base-devel git patch
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-pcre2
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-zlib
           path-type: inherit
       - name: Add commit id into version
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         run: SHA=$(git rev-parse --short HEAD) && sed -i 's/\(v[0-9]\.[0-9]\.[0-9]\)/\1-'"$SHA"'/' src/version.h
       - name: Build
         run: bash scripts/build.windows.release.sh
+      - name: Verify UCRT64 binary and smoke test Windows package
+        run: |
+          set -eo pipefail
+          binary=subconverter/subconverter.exe
+          objdump -f "$binary" | grep 'file format pei-x86-64'
+          imports=$(objdump -p "$binary" | awk '/DLL Name:/ { print $3 }')
+          echo "$imports"
+          grep -Eiq '^(ucrtbase[.]dll|api-ms-win-crt-)' <<< "$imports"
+          if grep -Eiq '^(msvcrt[.]dll|msys-|libgcc|libstdc[+][+]|libwinpthread|libpcre2)' <<< "$imports"; then
+            echo "::error::Unexpected dependency on a legacy runtime or build toolchain"
+            exit 1
+          fi
+          python scripts/test_release.py
       - name: Upload
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.artifact }}
+          name: ${{ env.ARTIFACT }}
           path: subconverter/
       - name: Package Release
         if: ${{ github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/') }}
-        run: 7z a ${{ matrix.artifact }}.7z subconverter/
+        run: 7z a ${{ env.ARTIFACT }}.7z subconverter/
       - name: Draft Release
         if: ${{ github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/') }}
         uses: softprops/action-gh-release@v2
         with:
-          files: ${{ matrix.artifact }}.7z
+          files: ${{ env.ARTIFACT }}.7z
           draft: true

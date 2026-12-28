@@ -1,6 +1,12 @@
 #!/bin/bash
 set -xe
 
+# Keep the compiler, CMake and the libraries on the same CRT.
+[[ "$MSYSTEM" == UCRT64 && "$MINGW_PREFIX" == /ucrt64 ]]
+for tool in gcc g++ cmake pkg-config objdump; do
+  [[ "$(command -v "$tool")" == "$MINGW_PREFIX"/bin/* ]]
+done
+
 git clone https://github.com/curl/curl --depth=1 --branch curl-8_6_0
 cd curl
 cmake -DCMAKE_BUILD_TYPE=Release -DCURL_USE_LIBSSH2=OFF -DHTTP_ONLY=ON -DCURL_USE_SCHANNEL=ON -DBUILD_SHARED_LIBS=OFF -DBUILD_CURL_EXE=OFF -DCMAKE_INSTALL_PREFIX="$MINGW_PREFIX" -G "Unix Makefiles" -DHAVE_LIBIDN2=OFF -DCURL_USE_LIBPSL=OFF .
@@ -53,7 +59,6 @@ python -m ensurepip
 python -m pip install gitpython
 python scripts/update_rules.py -c scripts/rules_config.conf
 
-rm -f C:/Strawberry/perl/bin/pkg-config C:/Strawberry/perl/bin/pkg-config.bat
 cmake -DCMAKE_BUILD_TYPE=Release -G "Unix Makefiles" .
 make -j4
 rm subconverter.exe
