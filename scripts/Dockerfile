@@ -64,6 +64,8 @@ RUN echo $TZ > /etc/timezone
 
 # set entry
 WORKDIR /base
+# Managed gateways use the bundled site profile instead of a host bind mount.
+LABEL be.sunmc.subconverter.rules="image"
 CMD subconverter
 
 EXPOSE 25500/tcp

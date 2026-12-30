@@ -49,6 +49,10 @@ def main():
         clash = yaml.safe_load(profile("clash", config=f"config/{name}.ini", new_name="true"))
         groups = {g["name"]: g["proxies"] for g in clash["proxy-groups"]}
         assert "🚀 节点选择" in groups
+        if name == "ACL4SSR":
+            for group in ["📺 哔哩哔哩", "💬 Ai平台", "🎮 Steam", "📢 谷歌🇨🇳"]:
+                assert group in groups and "🚀 节点选择" in groups[group], group
+            assert "DOMAIN-SUFFIX,cst.wdnmd.be,🎯 全球直连" in clash["rules"]
         for group in [BLOCK, "🍃 应用净化"] if name == "ACL4SSR" else [BLOCK]:
             assert groups[group] == ["REJECT", "DIRECT", "🚀 节点选择"]
             assert any(rule.endswith("," + group) for rule in clash["rules"])
