@@ -22,7 +22,7 @@ def open_repo(path: str):
         return None
 
 
-def update_rules(repo_path: str, save_path: str, matches: list[str], keep_tree: bool):
+def update_rules(repo_path: str, save_path: str, matches: list[str], keep_tree: bool, exclude=()):
     os.makedirs(save_path, exist_ok=True)
     for pattern in matches:
         files = glob.glob(os.path.join(repo_path, pattern), recursive=True)
@@ -33,6 +33,8 @@ def update_rules(repo_path: str, save_path: str, matches: list[str], keep_tree: 
             if os.path.isdir(file):
                 continue
             file_rel_path, file_name = os.path.split(os.path.relpath(file, repo_path))
+            if file_name in exclude:
+                continue
             if keep_tree:
                 file_dest_dir = os.path.join(save_path, file_rel_path)
                 os.makedirs(file_dest_dir, exist_ok=True)
@@ -85,7 +87,8 @@ def main():
             logging.error(f"checkout failed {e}")
             continue
 
-        update_rules(repo_path, save_path, matches, keep_tree)
+        exclude = config.get(section, "exclude", fallback="").split("|")
+        update_rules(repo_path, save_path, matches, keep_tree, exclude)
 
     shutil.rmtree("./tmp", ignore_errors=True)
 

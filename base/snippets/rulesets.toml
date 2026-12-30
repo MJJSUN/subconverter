@@ -11,12 +11,12 @@ group = "🎯 全球直连"
 ruleset = "rules/DivineEngine/Surge/Ruleset/Unbreak.list"
 
 [[rulesets]]
-group = "🛑 全球拦截"
-ruleset = "rules/NobyDa/Surge/AdRule.list"
+group = "🚫 运营劫持"
+ruleset = "rules/DivineEngine/Surge/Ruleset/Guard/Hijacking.list"
 
 [[rulesets]]
-group = "🛑 全球拦截"
-ruleset = "rules/DivineEngine/Surge/Ruleset/Guard/Hijacking.list"
+group = "⛔️ 广告拦截"
+ruleset = "rules/NobyDa/Surge/AdRule.list"
 
 [[rulesets]]
 group = "🎥 NETFLIX"

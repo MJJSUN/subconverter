@@ -31,7 +31,7 @@ rule = ["[]🛑 全球拦截",
 [[custom_groups]]
 name = "🚫 运营劫持"
 type = "select"
-rule = ["[]🛑 全球拦截",
+rule = ["[]REJECT",
 "[]🎯 全球直连",
 "[]🔰 节点选择"]
 
@@ -80,7 +80,7 @@ rule = ["[]DIRECT"]
 [[custom_groups]]
 name = "🛑 全球拦截"
 type = "select"
-rule = ["[]REJECT", "[]DIRECT"]
+rule = ["[]REJECT", "[]DIRECT", "[]🔰 节点选择"]
 
 [[custom_groups]]
 name = "🐟 漏网之鱼"

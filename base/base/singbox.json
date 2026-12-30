@@ -30,11 +30,6 @@
     ],
     "rules": [
       {
-        "rule_set": "geosite-category-ads-all",
-        "action": "predefined",
-        "rcode": "NOERROR"
-      },
-      {
         "rule_set": "geosite-geolocation-!cn",
         "query_type": [
           "A",
@@ -111,13 +106,6 @@
         "tag": "geosite-geolocation-!cn",
         "format": "binary",
         "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/geolocation-!cn.srs",
-        "update_interval": "1d"
-      },
-      {
-        "type": "remote",
-        "tag": "geosite-category-ads-all",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/category-ads-all.srs",
         "update_interval": "1d"
       }
     ]

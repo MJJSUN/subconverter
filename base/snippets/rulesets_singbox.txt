@@ -1,10 +1,10 @@
+# 广告拦截
+⛔️ 广告拦截,remote,binary,https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/category-ads-all.srs,86400
 # 全局直连
 🎯 全球直连,remote,binary,https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/cn.srs,86400
 🎯 全球直连,remote,binary,https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geoip/cn.srs,86400
 # 全局代理
-� 节点选择,remote,binary,https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/geolocation-!cn.srs,86400
-# 广告拦截
-� 全球拦截,remote,binary,https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/category-ads-all.srs,86400
+🔰 节点选择,remote,binary,https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/geolocation-!cn.srs,86400
 # 微软服务
 Ⓜ️ 微软服务,remote,binary,https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/microsoft.srs,86400
 # 电报信息
@@ -13,7 +13,7 @@
 # 苹果服务
 🍎 苹果服务,remote,binary,https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/apple.srs,86400
 # 谷歌服务
-� 国外媒体,remote,binary,https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/google.srs,86400
+🌍 国外媒体,remote,binary,https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/google.srs,86400
 # Netflix
 🌍 国外媒体,remote,binary,https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/netflix.srs,86400
 🌍 国外媒体,remote,binary,https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geoip/netflix.srs,86400
@@ -23,4 +23,4 @@
 🌏 国内媒体,remote,binary,https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/bilibili.srs,86400
 🌏 国内媒体,remote,binary,https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/iqiyi.srs,86400
 🌏 国内媒体,remote,binary,https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/letv.srs,86400
-� 国内媒体,remote,binary,https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/youku.srs,86400
+🌏 国内媒体,remote,binary,https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/youku.srs,86400

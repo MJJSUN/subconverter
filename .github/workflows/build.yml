@@ -9,17 +9,12 @@ on:
       target:
         description: Platforms to build
         type: choice
-        options: [all, macos, arm64, x86_64, windows]
+        options: [all, linux, windows]
         default: all
-      macos_image:
-        description: macOS runner image
-        type: choice
-        options: ['26', '15']
-        default: '26'
   pull_request:
 
 concurrency:
-  group: ${{ github.ref }}-${{ github.workflow }}-${{ inputs.target || 'all' }}-${{ inputs.macos_image || '26' }}
+  group: ${{ github.ref }}-${{ github.workflow }}-${{ inputs.target || 'all' }}
   cancel-in-progress: true
 
 env:
@@ -27,7 +22,7 @@ env:
 
 jobs:
   linux_build:
-    if: github.event_name != 'workflow_dispatch' || inputs.target == 'all'
+    if: github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'linux'
     strategy:
       matrix:
         include:
@@ -68,62 +63,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: ${{ matrix.artifact }}.tar.gz
-          draft: true
-
-  macos_build:
-    if: inputs.target != 'windows'
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: ${{ fromJSON(inputs.target == 'arm64' && '["arm64"]' || inputs.target == 'x86_64' && '["x86_64"]' || '["x86_64","arm64"]') }}
-    runs-on: macos-${{ inputs.macos_image || '26' }}
-    env:
-      ARTIFACT: ${{ matrix.arch == 'x86_64' && 'subconverter_darwin64' || 'subconverter_darwinarm' }}
-    name: macOS ${{ matrix.arch }} Build
-    steps:
-      - name: Checkout base
-        uses: actions/checkout@v5
-      - name: Setup Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-      - name: Add commit id into version
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        run: SHA=$(git rev-parse --short HEAD) && sed -i -e 's/\(v[0-9]\.[0-9]\.[0-9]\)/\1-'"$SHA"'/' src/version.h
-      - name: Verify Apple Silicon runner
-        run: test "$(uname -m)" = arm64
-      - name: Build
-        run: bash scripts/build.macos.release.sh "${{ matrix.arch }}"
-      - name: Verify macOS binary architecture
-        run: |
-          binary=subconverter/subconverter
-          lipo "$binary" -verify_arch "${{ matrix.arch }}"
-          test "$(lipo -archs "$binary")" = "${{ matrix.arch }}"
-          otool -L "$binary"
-          if otool -L "$binary" | grep -E '^[[:space:]]+(/usr/local/|/opt/homebrew/|@rpath/)'; then
-            echo "::error::Unexpected dependency on the build machine"
-            exit 1
-          fi
-      - name: Smoke test macOS package
-        run: |
-          if [[ "${{ matrix.arch }}" == x86_64 ]] && ! arch -x86_64 /usr/bin/true 2>/dev/null; then
-            echo "::notice::Rosetta unavailable. Intel package verified statically only."
-          else
-            python scripts/test_release.py
-          fi
-      - name: Upload
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ env.ARTIFACT }}
-          path: subconverter/
-      - name: Package Release
-        if: ${{ github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/') }}
-        run: tar czf ${{ env.ARTIFACT }}.tar.gz subconverter
-      - name: Draft Release
-        if: ${{ github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/') }}
-        uses: softprops/action-gh-release@v2
-        with:
-          files: ${{ env.ARTIFACT }}.tar.gz
           draft: true
 
   windows_build:
