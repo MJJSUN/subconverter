@@ -1074,6 +1074,19 @@ void proxyToClash(std::vector<Proxy> &nodes, YAML::Node &yamlnode, const ProxyGr
       continue;
     }
 
+    for (const auto &[key, value] : x.Smux)
+    {
+      const auto dot = key.find('.');
+      auto dest = dot == String::npos ? singleproxy["smux"][key]
+                                     : singleproxy["smux"][key.substr(0, dot)][key.substr(dot + 1)];
+      if (key == "protocol")
+        dest = value;
+      else if (value == "true" || value == "false")
+        dest = (value == "true");
+      else
+        dest = std::stoi(value);
+    }
+
     // UDP is not supported yet in clash using snell
     // sees in https://dreamacro.github.io/clash/configuration/outbound.html#snell
     if (udp && x.Type != ProxyType::Snell && x.Type != ProxyType::TUIC)
@@ -1841,6 +1854,13 @@ std::string proxyToSingle(std::vector<Proxy> &nodes, int types, extra_settings &
         }
       }
       
+      for (const auto &[key, value] : x.Smux)
+      {
+        String param = key == "enabled" ? "smux" : "smux-" + key;
+        const auto dot = param.find('.');
+        if (dot != String::npos) param[dot] = '-';
+        params += (params.empty() ? "?" : "&") + param + "=" + urlEncode(value);
+      }
       proxyStr += params;
       proxyStr += "#" + urlEncode(remark);
       break;

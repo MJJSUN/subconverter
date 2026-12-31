@@ -1434,6 +1434,38 @@ void explodeNetch(std::string netch, Proxy &node) {
     }
 }
 
+// Accept only typed sing-mux fields. Never forward an arbitrary YAML subtree.
+// The panel transports these fields in VLESS queries as smux=true&smux-protocol=...
+template<class Read>
+static void parseSmux(Proxy &node, Read read) {
+    node.Smux.clear();
+    std::map<String, String> options;
+    for (String key : {"enabled", "protocol", "max-connections", "min-streams", "max-streams",
+                       "statistic", "only-tcp", "padding", "brutal-opts.enabled",
+                       "brutal-opts.up", "brutal-opts.down"}) {
+        String value = read(key);
+        if (value.empty()) continue;
+        if (key == "protocol") {
+            if (value != "smux" && value != "yamux" && value != "h2mux") return;
+        } else if (key == "enabled" || key == "statistic" || key == "only-tcp" ||
+                   key == "padding" || key == "brutal-opts.enabled") {
+            if (value == "1") value = "true";
+            if (value == "0") value = "false";
+            if (value != "true" && value != "false") return;
+        } else {
+            if (value.size() > 9 || value.find_first_not_of("0123456789") != String::npos ||
+                value.front() == '0') return;
+        }
+        options.emplace(key, value);
+    }
+    if (!options.count("enabled")) return;
+    if (options.count("max-streams") &&
+        (options.count("max-connections") || options.count("min-streams"))) return;
+    if (options.count("brutal-opts.enabled") && options.at("brutal-opts.enabled") == "true" &&
+        (!options.count("brutal-opts.up") || !options.count("brutal-opts.down"))) return;
+    node.Smux = std::move(options);
+}
+
 void explodeClash(Node yamlnode, std::vector<Proxy> &nodes) {
     Node singleproxy;
     uint32_t index = nodes.size();
@@ -1899,6 +1931,19 @@ void explodeClash(Node yamlnode, std::vector<Proxy> &nodes) {
                 continue;
         }
 
+        const auto muxOptions = singleproxy["smux"];
+        if (muxOptions.IsMap() && (proxytype == "vless" || proxytype == "vmess" ||
+            proxytype == "trojan" || proxytype == "ss" || proxytype == "socks5" || proxytype == "http")) {
+            parseSmux(node, [&](const String &key) -> String {
+                const auto dot = key.find('.');
+                const auto field = muxOptions[key.substr(0, dot)];
+                if (!field.IsDefined()) return "";
+                if (dot == String::npos) return field.IsScalar() ? field.Scalar() : "";
+                if (!field.IsMap()) return "";
+                const auto nested = field[key.substr(dot + 1)];
+                return nested.IsDefined() && nested.IsScalar() ? nested.Scalar() : "";
+            });
+        }
         node.Id = index;
         nodes.emplace_back(std::move(node));
         index++;
@@ -2159,6 +2204,12 @@ void explodeStdVless(std::string vless, Proxy &node) {
     vlessConstruct(node, XRAY_DEFAULT_GROUP, remarks, add, port, type, id, aid, net, cipher, flow, mode, path, host, "",
                    tls, pbk, sid, fp, sni, alpnList, packet_encoding, ech, clash_ech_config,
                    clash_ech_dns_server, clash_ech_query_server_name);
+    parseSmux(node, [&](const String &key) {
+        String param = key == "enabled" ? "smux" : "smux-" + key;
+        const auto dot = param.find('.');
+        if (dot != String::npos) param[dot] = '-';
+        return urlDecode(getUrlArg(addition, param));
+    });
     if (tls == "reality" && !pbk.empty())
         node.SupportX25519MLKEM768 = parseRealityHybridFlag(urlDecode(getUrlArg(addition, "support-x25519mlkem768")));
     if (net == "xhttp") {

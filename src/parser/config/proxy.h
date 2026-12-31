@@ -196,6 +196,8 @@ struct Proxy {
     XhttpConfig Xhttp;
     String ShortId;
     tribool SupportX25519MLKEM768;
+    // Validated Mihomo sing-mux options. Nested brutal-opts use a dotted key.
+    std::map<String, String> Smux;
     String Flow;
     bool FlowShow = false;
     tribool DisableSni;
